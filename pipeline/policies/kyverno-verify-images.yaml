@@ -1,0 +1,37 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: novapay-verify-images
+  annotations:
+    policies.kyverno.io/title: Require Cosign-signed NovaPay images with required attestations
+    novapay.io/regulatory-mapping: "RBI 4.2, 7.2; PCI-DSS 6.3, 6.5"
+spec:
+  validationFailureAction: Enforce
+  background: false
+  webhookTimeoutSeconds: 15
+  rules:
+    - name: verify-signature-and-attestations
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: ["novapay-prod-*"]
+      verifyImages:
+        - imageReferences: ["artifactory.novapay.internal/novapay/*"]
+          mutateDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keys:
+                    publicKeys: |-
+                      -----BEGIN PUBLIC KEY-----
+                      REPLACE_WITH_NOVAPAY_COSIGN_PUBLIC_KEY
+                      -----END PUBLIC KEY-----
+          attestations:
+            - type: https://novapay.io/attestation/staging-verified/v1
+              conditions:
+                - all:
+                    - key: "{{ verified }}"
+                      operator: Equals
+                      value: "true"
+            - type: https://cyclonedx.org/bom

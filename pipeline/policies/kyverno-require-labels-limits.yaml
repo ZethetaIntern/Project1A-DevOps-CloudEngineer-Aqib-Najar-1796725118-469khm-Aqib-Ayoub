@@ -1,0 +1,25 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: novapay-require-labels-and-limits
+spec:
+  validationFailureAction: Enforce
+  rules:
+    - name: require-change-traceability-labels
+      match: {any: [{resources: {kinds: [Deployment], namespaces: ["novapay-prod-*"]}}]}
+      validate:
+        message: "Deployments must carry novapay.io/change-id and novapay.io/git-sha (RBI 6.1 audit trail)."
+        pattern:
+          metadata:
+            labels:
+              novapay.io/change-id: "?*"
+              novapay.io/git-sha: "?*"
+    - name: require-limits
+      match: {any: [{resources: {kinds: [Pod]}}]}
+      validate:
+        message: "CPU/memory limits required."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  limits: {memory: "?*", cpu: "?*"}
