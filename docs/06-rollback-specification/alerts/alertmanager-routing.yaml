@@ -1,0 +1,20 @@
+route:
+  receiver: slack-default
+  group_by: [alertname, namespace]
+  routes:
+    - matchers: [rollback_category="A"]
+      receiver: rollback-controller
+      continue: true
+    - matchers: [rollback_category="A"]
+      receiver: pagerduty-sev1
+    - matchers: [rollback_category="B"]
+      receiver: pagerduty-oncall
+    - matchers: [rollback_category="C"]
+      receiver: slack-sre
+receivers:
+  - { name: slack-default }
+  - { name: slack-sre }
+  - name: rollback-controller
+    webhook_configs: [{ url: "http://rollback-controller.novapay-ops/api/rollback", send_resolved: false }]
+  - { name: pagerduty-sev1 }
+  - { name: pagerduty-oncall }

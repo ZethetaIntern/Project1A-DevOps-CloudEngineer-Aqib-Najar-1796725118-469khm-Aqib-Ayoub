@@ -1,0 +1,68 @@
+# Prometheus alerting rules driving automated rollback (Deliverable 6). Labels route via Alertmanager:
+#   rollback_category=A -> webhook to rollback-controller (executes rollback.sh, no human in loop) + page
+#   rollback_category=B -> page on-call; controller auto-rolls back if unacknowledged within escalation window
+groups:
+  - name: novapay-rollback-category-a
+    rules:
+      - alert: A1_High5xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{app="payments-api",track="canary",status=~"5.."}[1m]))
+          / sum(rate(http_server_requests_seconds_count{app="payments-api",track="canary"}[1m])) > 0.05
+        for: 60s
+        labels: { severity: critical, rollback_category: A, sev: SEV-1 }
+        annotations: { summary: "5xx > 5% for 60s on canary — auto-rollback" }
+      - alert: A2_HealthCheckFailures
+        expr: sum by (pod) (probe_success{job="synthetic-health"} == 0) >= 1 and on() (count_over_time((probe_success{job="synthetic-health"} == 0)[45s:15s]) >= 3)
+        for: 0s
+        labels: { severity: critical, rollback_category: A }
+        annotations: { summary: "3 consecutive health-check failures" }
+      - alert: A3_OOMKilled
+        expr: increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled",namespace=~"novapay-prod.*"}[2m]) > 0
+        labels: { severity: critical, rollback_category: A }
+        annotations: { summary: "OOMKilled container in production after deploy" }
+      - alert: A4_CrashLoopBackOff
+        expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff",namespace=~"novapay-prod.*"}[1m]) == 1
+        for: 30s
+        labels: { severity: critical, rollback_category: A }
+        annotations: { summary: "CrashLoopBackOff in production" }
+      - alert: A5_DbConnectionPoolExhaustion
+        expr: pgbouncer_pools_client_waiting_connections{database="novapay"} > 20 or (hikaricp_connections_pending{app="payments-api"} > 10)
+        for: 30s
+        labels: { severity: critical, rollback_category: A }
+        annotations: { summary: "DB connection pool exhausted" }
+      - alert: A6_PaymentGatewayTimeouts
+        expr: sum(rate(payment_gateway_requests_total{outcome="timeout"}[1m])) / sum(rate(payment_gateway_requests_total[1m])) > 0.10
+        for: 60s
+        labels: { severity: critical, rollback_category: A }
+        annotations: { summary: "Downstream payment-gateway timeouts > 10%" }
+  - name: novapay-rollback-category-b
+    rules:
+      - alert: B1_LatencyP99Double
+        expr: |
+          histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{app="payments-api",track="canary"}[5m])) by (le))
+          > 2 * histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{app="payments-api",track="stable"}[7d])) by (le))
+        for: 5m
+        labels: { severity: warning, rollback_category: B, escalation_minutes: "10" }
+        annotations: { summary: "p99 > 2x baseline for 5m" }
+      - alert: B2_ErrorBudgetBurn
+        expr: (1 - (sum(rate(http_server_requests_seconds_count{app="payments-api",status!~"5.."}[10m])) / sum(rate(http_server_requests_seconds_count{app="payments-api"}[10m])))) > 10 * (1 - 0.99999)
+        for: 10m
+        labels: { severity: warning, rollback_category: B, escalation_minutes: "10" }
+        annotations: { summary: "Error budget burn rate > 10x (99.999% SLO)" }
+      - alert: B3_TransactionSuccessDrop
+        expr: (sum(rate(payments_completed_total{outcome="success"}[5m])) / sum(rate(payments_completed_total[5m]))) < (avg_over_time((sum(rate(payments_completed_total{outcome="success"}[5m])) / sum(rate(payments_completed_total[5m])))[7d:1h]) - 0.02)
+        for: 5m
+        labels: { severity: warning, rollback_category: B, escalation_minutes: "10" }
+        annotations: { summary: "Transaction success rate >2 pts below baseline" }
+      - alert: B4_ResourceSaturation
+        expr: (avg(rate(container_cpu_usage_seconds_total{namespace=~"novapay-prod.*"}[5m]) / on(pod) kube_pod_container_resource_limits{resource="cpu"}) > 0.90) or (avg(container_memory_working_set_bytes{namespace=~"novapay-prod.*"} / on(pod) kube_pod_container_resource_limits{resource="memory"}) > 0.85)
+        for: 5m
+        labels: { severity: warning, rollback_category: B, escalation_minutes: "10" }
+        annotations: { summary: "CPU > 90% or memory > 85% sustained 5m" }
+  - name: novapay-category-c-signals
+    rules:
+      - alert: C1_GradualDegradation
+        expr: deriv(avg_over_time(http_request_duration_p99_seconds{app="payments-api"}[30m])[2h:5m]) > 0.0005
+        for: 30m
+        labels: { severity: info, rollback_category: C }
+        annotations: { summary: "Slow p99 drift — human judgement required" }
