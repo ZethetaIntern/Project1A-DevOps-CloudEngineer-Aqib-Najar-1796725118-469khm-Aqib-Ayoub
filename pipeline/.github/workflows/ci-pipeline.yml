@@ -1,0 +1,123 @@
+# NovaPay CI pipeline — Stages 1-7 (customised from the brief's reference; see ERRATA.md section C).
+# Pin third-party actions by version/SHA in production; versions below are illustrative major pins.
+name: NovaPay CI Pipeline
+on:
+  push: { branches: [main, "hotfix/*"] }
+  pull_request: { branches: [main] }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read, id-token: write, packages: write, security-events: write, attestations: write }
+env:
+  REGISTRY: artifactory.novapay.internal/novapay
+  SERVICE: payments-api
+jobs:
+  # ---- Stage 1: source control & trigger ----
+  verify-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { version: "${{ steps.ver.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Verify commit signatures (SSH/GPG)
+        run: ./pipeline/scripts/verify-signed-commits.sh "${{ github.event.before }}" "${{ github.sha }}"
+      - name: Compute SemVer+metadata
+        id: ver
+        run: echo "version=$(cat VERSION)+$(git rev-parse --short=7 HEAD).$(date -u +%Y%m%d%H%M).${{ github.run_id }}" >> "$GITHUB_OUTPUT"
+  secrets-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+  # ---- Stage 2: build & unit test ----
+  build:
+    needs: verify-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Build & unit test (lock files enforced)
+        run: ./gradlew build test jacocoTestReport --no-daemon --refresh-dependencies=false
+      - name: Coverage gate (80% line / 70% branch)
+        run: ./pipeline/scripts/check-coverage.sh --min-line 80 --min-branch 70
+      - uses: actions/upload-artifact@v4
+        with: { name: build-reports, path: build/reports }
+  # ---- Stage 3: SAST (reusable workflow, runs parallel with scans) ----
+  sast:
+    needs: verify-source
+    uses: ./.github/workflows/reusable-sast.yml
+    with: { sonar_project_key: novapay-payments-api, min_coverage: 80 }
+    secrets: { SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}" }
+  # ---- Stage 4: image build, sign, scan, SBOM ----
+  image:
+    needs: [build, verify-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { digest: "${{ steps.push.outputs.digest }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: artifactory.novapay.internal, username: "${{ secrets.ART_USER }}", password: "${{ secrets.ART_TOKEN }}" }
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.SERVICE }}:${{ needs.verify-source.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.SERVICE }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.SERVICE }}:buildcache
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.SERVICE }}:buildcache,mode=max
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image (keyless or KMS key)
+        run: cosign sign --yes "${{ env.REGISTRY }}/${{ env.SERVICE }}@${{ steps.push.outputs.digest }}"
+  container-scan:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trivy image scan — policy tier 1 (Critical always blocks)
+        uses: aquasecurity/trivy-action@0.28.0    # pinned (brief used @master)
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.SERVICE }}@${{ needs.image.outputs.digest }}
+          severity: CRITICAL
+          ignore-unfixed: false
+          exit-code: "1"
+          format: sarif
+          output: trivy-critical.sarif
+      - name: Trivy — policy tier 2 (High blocks if CVSS>8.0 or KEV/EPSS); remainder ticketed
+        run: ./pipeline/scripts/trivy-policy.sh "${{ env.REGISTRY }}/${{ env.SERVICE }}@${{ needs.image.outputs.digest }}"
+      - name: SBOM (CycloneDX) + attest
+        run: |
+          syft "${{ env.REGISTRY }}/${{ env.SERVICE }}@${{ needs.image.outputs.digest }}" -o cyclonedx-json=sbom.cdx.json
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${{ env.REGISTRY }}/${{ env.SERVICE }}@${{ needs.image.outputs.digest }}"
+  licence-check:
+    needs: verify-source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Licence gate (no GPL/AGPL/SSPL)
+        run: ./pipeline/scripts/licence-gate.sh --deny "GPL-2.0,GPL-3.0,AGPL-3.0,SSPL-1.0"
+  iac-scan:
+    needs: verify-source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with: { directory: pipeline, framework: terraform,kubernetes,helm, soft_fail: false }
+  # ---- Stage 7: policy & compliance gate ----
+  policy-gate:
+    needs: [sast, container-scan, licence-check, iac-scan, secrets-scan, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conftest policies against rendered manifests
+        run: |
+          helm template novapay pipeline/helm/novapay -f pipeline/helm/novapay/values-production.yaml > rendered.yaml
+          conftest test rendered.yaml -p pipeline/policies --all-namespaces
+      - name: Emit audit record (RBI 6.1 / PCI 10.2) to immutable store
+        run: ./pipeline/scripts/emit-audit-record.sh gate-decision

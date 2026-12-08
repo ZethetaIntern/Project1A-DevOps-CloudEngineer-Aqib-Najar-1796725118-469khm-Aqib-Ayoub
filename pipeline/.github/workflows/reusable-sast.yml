@@ -1,0 +1,34 @@
+# Reusable SAST workflow (corrected from the brief: valid actions, coverage taken from Sonar API,
+# explicit quality-gate wait).
+name: Reusable SAST Scan
+on:
+  workflow_call:
+    inputs:
+      sonar_project_key: { required: true, type: string }
+      min_coverage: { required: false, type: number, default: 80 }
+    secrets:
+      SONAR_TOKEN: { required: true }
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: SonarQube scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonar.novapay.internal
+        with:
+          args: -Dsonar.projectKey=${{ inputs.sonar_project_key }} -Dsonar.qualitygate.wait=true
+      - name: Verify coverage from Sonar API
+        env: { SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}" }
+        run: |
+          coverage=$(curl -fsS -u "$SONAR_TOKEN:" \
+            "https://sonar.novapay.internal/api/measures/component?component=${{ inputs.sonar_project_key }}&metricKeys=coverage" \
+            | jq -r '.component.measures[0].value')
+          echo "coverage=${coverage}%"
+          if (( $(echo "$coverage < ${{ inputs.min_coverage }}" | bc -l) )); then
+            echo "Coverage ${coverage}% is below minimum ${{ inputs.min_coverage }}%"; exit 1
+          fi
