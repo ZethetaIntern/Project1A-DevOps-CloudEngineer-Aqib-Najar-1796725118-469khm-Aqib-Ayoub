@@ -1,0 +1,17 @@
+# Deployment blackout & high-traffic calendar (SBI YONO lesson). Times in IST (Asia/Kolkata).
+# Festival/RBI dates change yearly: VERIFY every quarter against the official calendars.
+timezone: Asia/Kolkata
+peak_hours_daily: [["10:00","12:00"], ["17:00","20:00"]]
+salary_days: [1, 7, 15]
+month_end_days_from: 28          # 28th..last day of month
+no_friday_after: "15:00"          # no non-emergency prod deploys late Friday
+freeze_dates:                     # full-day blackouts (festivals, RBI settlement, filings, campaigns)
+  - {date: "2026-12-25", reason: "Christmas"}
+  - {date: "2027-01-26", reason: "Republic Day"}
+  - {date: "2027-03-03", reason: "Holi (verify)"}
+  - {date: "2027-03-10", reason: "Eid al-Fitr (verify)"}
+  - {date: "2027-03-31", reason: "Financial year-end / RBI settlement"}
+  - {date: "2027-04-01", reason: "Financial year start"}
+  - {date: "2026-12-20", reason: "Planned marketing campaign (example)"}
+perf_test_window_hours: 48        # deploys within 48 h before a high-traffic window need a fresh perf test
+autoscaling_triggers: {cpu_pct: 70, rabbitmq_queue_depth: 1000, p99_latency_ms: 300}
