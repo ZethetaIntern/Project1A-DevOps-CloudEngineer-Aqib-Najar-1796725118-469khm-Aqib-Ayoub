@@ -1,0 +1,44 @@
+{{- range $track, $t := .Values.tracks }}
+{{- if $t.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "novapay.name" $ }}-{{ $track }}
+  labels:
+    app: {{ include "novapay.name" $ }}
+    track: {{ $track }}
+    novapay.io/change-id: {{ $.Values.changeId | default "CHG-UNSET" | quote }}
+    novapay.io/git-sha: {{ $.Values.gitSha | default "unset" | quote }}
+spec:
+  replicas: {{ if eq $track "canary" }}{{ max 1 (div $.Values.replicaCount 3) }}{{ else }}{{ $.Values.replicaCount }}{{ end }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 25% } }
+  selector: { matchLabels: { app: {{ include "novapay.name" $ }}, track: {{ $track }} } }
+  template:
+    metadata:
+      labels: { app: {{ include "novapay.name" $ }}, track: {{ $track }}, version: {{ $t.version | quote }} }
+      annotations:
+        novapay.io/config-hash: {{ toJson $.Values.config | sha256sum | trunc 12 | quote }}
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: payments-api
+        prometheus.io/scrape: "true"
+    spec:
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: {{ include "novapay.name" $ }} } } }
+      containers:
+        - name: app
+          image: {{ include "novapay.image" $ }}
+          ports: [{ containerPort: 8080, name: http }]
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: {{- toYaml $.Values.resources | nindent 12 }}
+          env:
+            - { name: LOG_LEVEL, value: {{ $.Values.config.logLevel | quote }} }
+            - { name: FF_NEW_SETTLEMENT_ENGINE, value: {{ $.Values.config.featureFlags.newSettlementEngine | quote }} }
+          startupProbe:   { httpGet: { path: {{ $.Values.probes.startup.path }}, port: http }, failureThreshold: {{ $.Values.probes.startup.failureThreshold }}, periodSeconds: {{ $.Values.probes.startup.periodSeconds }} }
+          readinessProbe: { httpGet: { path: {{ $.Values.probes.readiness.path }}, port: http }, periodSeconds: {{ $.Values.probes.readiness.periodSeconds }}, failureThreshold: {{ $.Values.probes.readiness.failureThreshold }} }
+          livenessProbe:  { httpGet: { path: {{ $.Values.probes.liveness.path }}, port: http }, periodSeconds: {{ $.Values.probes.liveness.periodSeconds }}, failureThreshold: {{ $.Values.probes.liveness.failureThreshold }} }
+          lifecycle: { preStop: { exec: { command: ["sleep", "{{ $.Values.preStopSleepSeconds }}"] } } }   # connection draining
+---
+{{- end }}
+{{- end }}

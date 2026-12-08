@@ -1,0 +1,5 @@
+replicaCount: 2
+autoscaling: { minReplicas: 2, maxReplicas: 6 }
+config: { logLevel: DEBUG, featureFlags: { newSettlementEngine: true } }
+mesh: { host: staging-api.novapay.internal }
+secrets: { vaultPath: kv/novapay-staging/payments-api }

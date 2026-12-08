@@ -1,0 +1,12 @@
+# Atomic traffic switch: routes are patched as one object (blue/green = 100/0 flip, canary = weighted split).
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata: { name: {{ include "novapay.name" . }} }
+spec:
+  hosts: [{{ .Values.mesh.host }}]
+  http:
+    - route:
+        - { destination: { host: {{ include "novapay.name" . }}, subset: stable }, weight: {{ .Values.tracks.stable.weight }} }
+        - { destination: { host: {{ include "novapay.name" . }}, subset: canary }, weight: {{ .Values.tracks.canary.weight }} }
+      timeout: 10s
+      retries: { attempts: 2, perTryTimeout: 4s, retryOn: "gateway-error,connect-failure" }

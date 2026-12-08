@@ -1,0 +1,30 @@
+# Base config (shared by all environments). Same artefact, different config.
+nameOverride: payments-api
+image:
+  repository: artifactory.novapay.internal/novapay/payments-api
+  digest: ""            # set by release job: sha256:...  (never :latest)
+  tag: "1.0.0"
+replicaCount: 3
+tracks:                  # canary/stable are both Deployments behind one Service; Istio splits by subset
+  stable: { enabled: true,  weight: 100, version: "1.0.0" }
+  canary: { enabled: false, weight: 0,   version: "" }
+resources:
+  requests: { cpu: 500m, memory: 768Mi }
+  limits:   { cpu: "1",  memory: 1Gi }
+autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 20, cpuPercent: 70, queueDepth: 1000 }
+pdb: { minAvailable: 2 }
+probes:
+  startup:   { path: /actuator/health/liveness,  failureThreshold: 30, periodSeconds: 2 }
+  readiness: { path: /actuator/health/readiness, periodSeconds: 5, failureThreshold: 3 }
+  liveness:  { path: /actuator/health/liveness,  periodSeconds: 10, failureThreshold: 3 }
+terminationGracePeriodSeconds: 330    # 30-60s HTTP drain; settlement jobs up to 5 min (A3.1)
+preStopSleepSeconds: 20
+config:
+  logLevel: INFO
+  featureFlags: { newSettlementEngine: false }
+mesh:
+  host: payments-api.novapay.internal
+  tlsMinVersion: TLSV1_3
+  outlier: { consecutive5xx: 3, interval: 10s, baseEjectionTime: 30s }
+secrets:
+  vaultPath: kv/novapay/payments-api     # injected by Vault Agent / External Secrets — no secrets in Git

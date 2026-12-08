@@ -1,0 +1,5 @@
+replicaCount: 6
+autoscaling: { minReplicas: 6, maxReplicas: 30 }
+pdb: { minAvailable: 4 }
+config: { logLevel: WARN, featureFlags: { newSettlementEngine: false } }   # toggled off until ready; gradual 1%->10%->50%->100%
+secrets: { vaultPath: kv/novapay-prod/payments-api }

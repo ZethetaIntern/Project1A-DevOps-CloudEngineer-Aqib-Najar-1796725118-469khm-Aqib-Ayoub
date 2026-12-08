@@ -1,0 +1,12 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata: { name: {{ include "novapay.name" . }} }
+spec:
+  host: {{ include "novapay.name" . }}
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    connectionPool: { http: { http1MaxPendingRequests: 200, maxRequestsPerConnection: 100 } }
+    outlierDetection: { consecutive5xxErrors: {{ .Values.mesh.outlier.consecutive5xx }}, interval: {{ .Values.mesh.outlier.interval }}, baseEjectionTime: {{ .Values.mesh.outlier.baseEjectionTime }}, maxEjectionPercent: 50 }
+  subsets:
+    - { name: stable, labels: { track: stable } }
+    - { name: canary, labels: { track: canary } }
