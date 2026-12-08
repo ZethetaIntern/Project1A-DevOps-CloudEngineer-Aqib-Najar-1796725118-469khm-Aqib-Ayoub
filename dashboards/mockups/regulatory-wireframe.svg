@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" font-family="Arial"><rect width="960" height="560" fill="#f6f7f9"/>
+<text x="24" y="36" font-size="22" font-weight="bold" fill="#1b2a41">Regulatory dashboard — audit-ready compliance evidence</text>
+<rect x="24" y="60" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="34" y="82" font-size="13" fill="#334e68">Changes with complete audit evidence</text>
+<rect x="336" y="60" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="346" y="82" font-size="13" fill="#334e68">Active gate exceptions (with expiry)</text>
+<rect x="648" y="60" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="658" y="82" font-size="13" fill="#334e68">Production changes with dual approval + SoD ok</text>
+<rect x="24" y="220" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="34" y="242" font-size="13" fill="#334e68">Critical/High vulnerabilities in prod images</text>
+<rect x="336" y="220" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="346" y="242" font-size="13" fill="#334e68">Signed & attested images in prod</text>
+<rect x="648" y="220" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="658" y="242" font-size="13" fill="#334e68">Incidents >30 min (RBI reportable) & reported on time</text>
+<rect x="24" y="380" width="296" height="144" rx="6" fill="white" stroke="#9aa5b1"/><text x="34" y="402" font-size="13" fill="#334e68">Secrets rotation compliance (90d DB / 30d API)</text>
+</svg>
