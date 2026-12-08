@@ -1,0 +1,19 @@
+flowchart LR
+  A[1 Source] --> B[2 Build+unit 8m]
+  A --> G[gitleaks 2m]
+  B --> C1[Image+Cosign 4m] --> C3[4 Trivy+SBOM 5m]
+  B --> C2[3 SAST 6m]
+  B --> C4[Licence 2m]
+  B --> C5[Checkov 2m]
+  C2 & C3 & C4 & C5 & G --> D[Deploy staging 5m]
+  D --> E1[5 Integration+contract 10m]
+  D --> E2[6 DAST 12m]
+  D --> E3[Perf 2x 12m]
+  E1 & E2 & E3 --> P[7 Policy gate 3m]
+  P --> TL{Tech Lead}
+  TL --> PP[Pre-prod verify 8m]
+  PP --> RM{RM + SRE Lead}
+  RM --> PR[8 Prod green+smoke 6m]
+  PR --> CAN[Canary 25m]
+  CAN --> FULL[100% + verify 5m]
+  CAN -.-> RB[Auto rollback]
