@@ -25,7 +25,7 @@
 Plus cross-cutting: IaC scan (Checkov) on every Terraform/Helm change, SBOM attestation, Cosign signature + provenance (SLSA-style), blackout-calendar check ([Deliverable 5](../05-environment-promotion/environment-promotion.md)).
 
 ## 3. End-to-end flow (diagram)
-Source: [`diagrams/pipeline.mmd`](diagrams/pipeline.mmd) · Image: [`diagrams/pipeline-architecture.png`](diagrams/pipeline-architecture.png)
+Source: [`diagrams/pipeline.mmd`](diagrams/pipeline.mmd) · Draw.io: [`diagrams/pipeline-architecture.drawio`](diagrams/pipeline-architecture.drawio) · Image: [`diagrams/pipeline-architecture.png`](diagrams/pipeline-architecture.png)
 
 ![Pipeline](diagrams/pipeline-architecture.png)
 

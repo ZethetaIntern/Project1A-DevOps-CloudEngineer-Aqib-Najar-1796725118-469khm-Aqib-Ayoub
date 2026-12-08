@@ -1,0 +1,78 @@
+<mxfile host="app.diagrams.net" agent="Draw.io" version="24.7.0">
+  <diagram id="novapay-cicd-pipeline" name="NovaPay 8-Stage Zero-Downtime CI/CD Pipeline">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="NovaPay Digital Bank — 8-Stage Zero-Downtime CI/CD Pipeline (~98 min Commit to Production, 55% Parallel)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="1100" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="s1" value="1. Source Control&#xa;Signed Commits, PR&#xa;Gitleaks (2m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="210" width="150" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2" value="2. Build &amp; Unit Test&#xa;Gradle + JaCoCo ≥80%&#xa;(8m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="210" width="160" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3" value="3. SAST Gate&#xa;SonarQube Banking Profile&#xa;0 Crit / ≤2 High (6m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="75" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4" value="4. Container + SBOM&#xa;BuildKit + Cosign (4m)&#xa;Trivy + Syft CycloneDX (5m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="165" width="180" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4b" value="Licence Gate&#xa;No GPL/AGPL/SSPL&#xa;(2m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="430" y="260" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4c" value="IaC Security Scan&#xa;Checkov (Terraform/Helm)&#xa;(2m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;" vertex="1" parent="1">
+          <mxGeometry x="430" y="340" width="180" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="stg" value="Deploy Staging&#xa;ArgoCD + Helm&#xa;(5m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#4338CA;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="210" width="140" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s5" value="5. Integration &amp; Contract&#xa;Testcontainers + Pact&#xa;(10m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="100" width="175" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s6" value="6. DAST Scan&#xa;OWASP ZAP Authenticated&#xa;0 Crit/High (12m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="210" width="175" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s6b" value="Performance Gate&#xa;k6 2x Load Baseline&#xa;p99 &lt; 500ms (12m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;" vertex="1" parent="1">
+          <mxGeometry x="850" y="315" width="175" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s7" value="7. Policy &amp; Compliance&#xa;OPA/Kyverno + Cosign&#xa;SoD + Blackout + WORM (3m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#BE185D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="205" width="185" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="pp" value="Pre-Prod UAT + Dual Approval&#xa;Tech Lead (5m) → Pre-Prod (8m)&#xa;RM + SRE Lead (10m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="330" width="185" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="s8" value="8. Production Deploy &amp; Verify&#xa;Istio Canary (1-2%→5-10%→25-50%→100%)&#xa;Welch t-test + chi2 + Smoke (36m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="205" width="230" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="rb" value="Automated Rollback (&lt;60s)&#xa;Independent rollback.sh → Istio&#xa;Cat A/B/C SLO Triggers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#B91C1C;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="340" width="230" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="fail" value="Gate Failure Path: Block Pipeline → Emit Audit Record (WORM S3) → Auto Jira Ticket / CISO Exception Workflow (24h–72h TTL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#E11D48;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="220" y="450" width="805" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="s1" target="s2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="s2" target="s3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="s2" target="s4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="s2" target="s4b"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="s2" target="s4c"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="s3" target="stg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="s4" target="stg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="s4b" target="stg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="s4c" target="stg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="stg" target="s5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="stg" target="s6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="stg" target="s6b"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="s5" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="s6" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="s6b" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="s7" target="pp"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" edge="1" parent="1" source="pp" target="s8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" style="dashed=1;strokeColor=#B91C1C;" edge="1" parent="1" source="s8" target="rb"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e19" style="dashed=1;strokeColor=#E11D48;" edge="1" parent="1" source="s4" target="fail"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e20" style="dashed=1;strokeColor=#E11D48;" edge="1" parent="1" source="s7" target="fail"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
