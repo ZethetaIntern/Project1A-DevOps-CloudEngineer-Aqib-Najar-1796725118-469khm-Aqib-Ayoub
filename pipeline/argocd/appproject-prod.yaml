@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: { name: novapay-prod, namespace: argocd }
+spec:
+  description: Production — SoD enforced via RBAC (deployers cannot author code)
+  sourceRepos: [https://github.com/novapay/k8s-manifests]
+  destinations: [{ server: https://kubernetes.default.svc, namespace: "novapay-prod-*" }]
+  roles:
+    - name: release-deployer
+      description: May sync production only; CI job identity, no human write access to Git
+      policies: ["p, proj:novapay-prod:release-deployer, applications, sync, novapay-prod/*, allow"]
+  syncWindows:
+    - { kind: deny, schedule: "0 10 * * *", duration: 2h, applications: ["*"], timeZone: Asia/Kolkata }
+    - { kind: deny, schedule: "0 17 * * *", duration: 3h, applications: ["*"], timeZone: Asia/Kolkata }

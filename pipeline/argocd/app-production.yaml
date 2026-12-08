@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: novapay-production
+  namespace: argocd
+  annotations: { novapay.io/regulatory-mapping: "RBI 4.2/4.3 — gated production sync; PCI 6.5" }
+spec:
+  project: novapay-prod
+  source:
+    repoURL: https://github.com/novapay/k8s-manifests
+    targetRevision: v1.0.0          # pinned tag/SHA set by the release job — NOT HEAD (corrected from brief)
+    path: overlays/production
+    helm: { valueFiles: [values-production.yaml] }
+  destination: { server: https://kubernetes.default.svc, namespace: novapay-prod-blue }
+  syncPolicy:
+    # No `automated` block: production sync is triggered only by the approved CD job (dual approval + SoD).
+    # Drift is DETECTED (every 3 min) and alerted, not silently auto-healed.
+    syncOptions: [CreateNamespace=false, PrunePropagationPolicy=foreground, ServerSideApply=true]
+    retry: { limit: 2, backoff: { duration: 10s, factor: 2, maxDuration: 2m } }
+  ignoreDifferences:
+    - { group: networking.istio.io, kind: VirtualService, jsonPointers: [/spec/http/0/route] }  # weights managed by canary driver
