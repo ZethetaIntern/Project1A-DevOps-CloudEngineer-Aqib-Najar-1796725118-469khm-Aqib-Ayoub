@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovaPay Pipeline Gate Audit Record",
+  "type": "object",
+  "required": ["schema_version", "timestamp", "gate", "decision", "commit_sha", "pipeline_run_id", "actor", "regulatory_mapping"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "gate": {"enum": ["sast", "dast", "dependency", "licence", "policy", "infra", "segregation-of-duties", "deployment-window"]},
+    "decision": {"enum": ["pass", "fail", "exception-approved"]},
+    "commit_sha": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "image_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "pipeline_run_id": {"type": "string"},
+    "environment": {"enum": ["dev", "staging", "pre-prod", "production"]},
+    "actor": {"type": "string"},
+    "approvers": {"type": "array", "items": {"type": "object", "required": ["user", "role", "timestamp"], "properties": {"user": {"type": "string"}, "role": {"type": "string"}, "timestamp": {"type": "string", "format": "date-time"}}}},
+    "thresholds": {"type": "object"},
+    "findings": {"type": "object", "properties": {"critical": {"type": "integer"}, "high": {"type": "integer"}, "medium": {"type": "integer"}}},
+    "exception": {"type": "object", "properties": {"id": {"type": "string"}, "approved_by": {"type": "string"}, "expires_at": {"type": "string", "format": "date-time"}, "justification": {"type": "string"}}},
+    "regulatory_mapping": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "evidence_uri": {"type": "string"},
+    "record_hash": {"type": "string", "description": "SHA-256 of canonical JSON; chained to previous record for tamper evidence"}
+  }
+}
