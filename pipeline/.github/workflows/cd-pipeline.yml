@@ -1,0 +1,68 @@
+# Promotion pipeline (Stages 5, 6, 8): staging -> pre-prod -> production. Triggered after ci-pipeline succeeds.
+name: NovaPay CD Pipeline
+on:
+  workflow_run: { workflows: ["NovaPay CI Pipeline"], types: [completed], branches: [main, "hotfix/*"] }
+  workflow_dispatch:
+    inputs:
+      profile: { description: "standard | high-risk | hotfix", default: standard }
+permissions: { contents: read, id-token: write }
+jobs:
+  deploy-staging:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: staging          # no approval: automatic after dev gates
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./pipeline/scripts/argocd-sync.sh novapay-staging
+  integration-contract:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./gradlew integrationTest pactVerify --no-daemon
+      - run: pact-broker can-i-deploy --pacticipant payments-api --version "${{ github.sha }}" --to-environment staging
+  dast:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: zaproxy/action-api-scan@v0.9.0
+        with: { target: https://staging-api.novapay.internal/v3/api-docs, fail_action: true, rules_file_name: .zap/rules.tsv }
+  perf-2x:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: k6 run perf/load-2x.js --out json=perf.json && ./pipeline/scripts/assert-perf.sh perf.json --p99-max-ms 500
+  staging-attestation:
+    needs: [integration-contract, dast, perf-2x]
+    runs-on: ubuntu-latest
+    steps:
+      - run: cosign attest --yes --type https://novapay.io/attestation/staging-verified/v1 --predicate staging.json "$IMAGE"
+  tech-lead-approval:
+    needs: staging-attestation
+    runs-on: ubuntu-latest
+    environment: preprod-approval  # required reviewer: Tech Lead (manual gate #1)
+    steps: [{ run: echo "approved" }]
+  deploy-preprod:
+    needs: tech-lead-approval
+    runs-on: ubuntu-latest
+    environment: pre-prod
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./pipeline/scripts/argocd-sync.sh novapay-preprod
+      - run: ./pipeline/scripts/verify_fleet_version.sh novapay-preprod payments-api "$DIGEST" --kill-switch
+      - run: python3 pipeline/scripts/deployment_window_check.py   # blackout calendar pre-check
+  prod-approval:
+    needs: deploy-preprod
+    runs-on: ubuntu-latest
+    environment: production-approval   # required reviewers: Release Manager AND SRE Lead (manual gate #2, SoD enforced by OPA)
+    steps:
+      - run: opa eval -d pipeline/policies -i change.json 'data.novapay.sod.allow' --fail-defined || exit 1
+  deploy-prod-canary:
+    needs: prod-approval
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./pipeline/scripts/deploy-canary.sh "${{ inputs.profile || 'standard' }}"
