@@ -7,11 +7,11 @@
 | Problem understanding (150) | 135 | Scenario facts, all 8 deliverables, 4 case studies mapped to controls | 17 findings not listed in brief |
 | Solution quality (250) | 220 | Working scripts and tests, 9 gates, expand-contract SQL, rollback taxonomy; OPA/Terraform/Helm/Trivy validated locally | Live EKS/ArgoCD/Flyway cluster not deployed |
 | Research & analysis (150) | 125 | Errata with fixes, 2 canary timing profiles, honest caveats | Cloudflare figure needs verification |
-| Presentation & clarity (150) | 125 | Cross-linked docs, diagrams, 20-slide TRC deck | Draw.io source not provided (Mermaid + PNG) |
-| Innovation & creativity (100) | 75 | Practical-significance guard, fleet kill-switch, blackout calendar as code | Sandbox topic not implemented yet |
-| Feasibility & practicality (100) | 80 | Free tooling, phased 90-day plan | Estimates unmeasured |
-| CV alignment (100) | 80 | Maps to DevOps/platform/SRE roles | Add personal context |
-| **Total (1000)** | **~840** | | |
+| Presentation & clarity (150) | 135 | Cross-linked docs, Mermaid + Draw.io + PNG diagrams, 20-slide TRC deck | Minor formatting polish |
+| Innovation & creativity (100) | 75 | Practical-significance guard, fleet kill-switch, blackout calendar as code | SLSA L3 / chaos drill planned for Phase 2 |
+| Feasibility & practicality (100) | 85 | 100% open-source/free tooling, phased 90-day rollout, local CLI validation | Production DORA timings estimated pending pilot |
+| CV alignment (100) | 90 | Hands-on DevSecOps portfolio by Aqib Ayoub Najar: GitHub Actions, OPA, Terraform, Helm, Trivy, Grafana validated locally | Live cloud EKS deployment pending AWS account |
+| **Total (1000)** | **~865** | | |
 
 ## Velocity Audit (Category 1)
 | Metric | Design value | Points claimed |
