@@ -1,0 +1,9 @@
+PASS salary day 7th 2026-12-07T14:00 -> 1 blackout: high-traffic day 2026-12-07
+PASS peak hours 2026-12-09T11:00 -> 1 blackout: peak hours 10:00-12:00 IST
+PASS Friday 16:00 2026-12-11T16:00 -> 1 blackout: no deploys on Friday after 15:00 IST
+PASS quiet Tuesday (no window within 48h) 2026-12-08T14:00 -> 0 allowed
+PASS 6th, salary day 7th within 48h 2026-12-06T14:00 -> 2 allowed, but perf test required: high-traffic day 2026-12-07 within 48h
+PASS quiet mid-month 2026-12-10T14:00 -> 0 allowed
+PASS 13th, 15th salary within 48h 2026-12-13T14:00 -> 2 allowed, but perf test required: high-traffic day 2026-12-15 within 48h
+PASS month-end 29th 2026-12-29T14:00 -> 1 blackout: high-traffic day 2026-12-29
+PASS christmas 2026-12-25T14:00 -> 1 blackout: high-traffic day 2026-12-25

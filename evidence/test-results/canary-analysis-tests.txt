@@ -1,0 +1,5 @@
+PASS healthy canary: got=PROMOTE expected=PROMOTE reasons=['all gates satisfied at 95% confidence']
+PASS slow canary (latency regression): got=ROLLBACK expected=ROLLBACK reasons=['latency significantly worse (Welch p=0.0000, x1.44)']
+PASS error spike: got=ROLLBACK expected=ROLLBACK reasons=['error rate 0.8000% > 0.1000%', 'errors significantly worse (chi2 p=0.0000)', 'composite score 11.23 > 1.25']
+PASS too little traffic: got=HOLD expected=HOLD reasons=['insufficient traffic: 300 < 2000']
+PASS early-adopter stricter error ceiling: got=ROLLBACK expected=ROLLBACK reasons=['error rate 0.0750% > 0.0500%', 'errors significantly worse (chi2 p=0.0002)', 'composite score 1.60 > 1.25']

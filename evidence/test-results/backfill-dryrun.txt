@@ -1,0 +1,1 @@
+[dry-run] batch=1000 sleep=0.1s abort_if_latency_up>20%
